@@ -2,10 +2,11 @@ package ui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 var (
@@ -84,7 +85,7 @@ var (
 			Foreground(colorPrimary)
 )
 
-func ThresholdColor(pct float64) lipgloss.Color {
+func ThresholdColor(pct float64) color.Color {
 	switch {
 	case pct >= 80:
 		return colorRed

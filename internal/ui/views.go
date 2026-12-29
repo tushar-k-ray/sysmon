@@ -4,11 +4,19 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/tushar-k-ray/sysmon/internal/proc"
 )
 
-func (m Model) View() string {
+func (m Model) View() tea.View {
+	view := tea.NewView(m.renderContent())
+	view.AltScreen = true
+	view.MouseMode = tea.MouseModeCellMotion
+	return view
+}
+
+func (m Model) renderContent() string {
 	if m.width == 0 {
 		return "Loading sysmon..."
 	}
@@ -361,7 +369,7 @@ func (m Model) renderKillModal() string {
 func (m Model) renderOverlay(bg, modal string) string {
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, modal,
 		lipgloss.WithWhitespaceChars(" "),
-		lipgloss.WithWhitespaceForeground(colorBorder),
+		lipgloss.WithWhitespaceStyle(lipgloss.NewStyle().Foreground(colorBorder)),
 	)
 }
 

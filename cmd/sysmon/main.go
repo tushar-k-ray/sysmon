@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/tushar-k-ray/sysmon/internal/ui"
 )
 
@@ -22,11 +22,7 @@ func main() {
 		return
 	}
 
-	p := tea.NewProgram(
-		ui.NewModel(*interval),
-		tea.WithAltScreen(),
-		tea.WithMouseCellMotion(),
-	)
+	p := tea.NewProgram(ui.NewModel(*interval))
 
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "sysmon error: %v\n", err)

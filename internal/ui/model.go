@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 	"github.com/tushar-k-ray/sysmon/internal/proc"
 )
 
@@ -78,7 +78,7 @@ func NewModel(interval time.Duration) Model {
 	ti := textinput.New()
 	ti.Placeholder = "filter by name, PID, port, state..."
 	ti.CharLimit = 64
-	ti.Width = 32
+	ti.SetWidth(32)
 
 	return Model{
 		interval:   interval,
@@ -187,8 +187,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return m.handleMouse(msg)
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+
+	case tea.PasteMsg:
+		if m.filtering {
+			m.cursor = 0
+			m.scrollOff = 0
+		}
 	}
 
 	if m.filtering {
@@ -201,13 +207,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
-	switch msg.Button {
-	case tea.MouseButtonWheelUp:
-		m.moveCursor(-3)
-	case tea.MouseButtonWheelDown:
-		m.moveCursor(3)
-	case tea.MouseButtonLeft:
-		if msg.Action == tea.MouseActionPress {
+	switch msg := msg.(type) {
+	case tea.MouseWheelMsg:
+		switch msg.Button {
+		case tea.MouseWheelUp:
+			m.moveCursor(-3)
+		case tea.MouseWheelDown:
+			m.moveCursor(3)
+		}
+	case tea.MouseClickMsg:
+		if msg.Button == tea.MouseLeft {
 			// Tab bar sits right above the main table; clicking left/right halves switches tabs
 			if m.width > 0 && msg.Y >= 9 && msg.Y <= 15 {
 				if msg.X < 24 {
@@ -225,7 +234,7 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
 	if m.confirmKill {
@@ -290,15 +299,15 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.scrollOff = 0
 	case "/":
 		m.filtering = true
-		m.filter.Focus()
-		return m, textinput.Blink
+		cmd := m.filter.Focus()
+		return m, cmd
 	case "esc":
 		if m.filter.Value() != "" {
 			m.filter.SetValue("")
 			m.clampCursor()
 		}
 		m.statusMsg = ""
-	case " ":
+	case "space":
 		m.paused = !m.paused
 	case "+", "=":
 		if m.interval > 500*time.Millisecond {

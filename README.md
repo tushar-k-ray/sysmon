@@ -1,6 +1,6 @@
 # sysmon — Linux System & Socket Monitor TUI
 
-A modern, `btop`-inspired Linux system, process, and socket monitor written in **Go** using **Bubble Tea** and **Lip Gloss**. Reads directly from `/proc` and `/proc/net` with zero external CLI shelling (`ps`, `ss`, `top`).
+A modern, `btop`-inspired Linux system, process, and socket monitor written in **Go** using **Bubble Tea v2**, **Bubbles v2**, and **Lip Gloss v2**. Reads directly from `/proc` and `/proc/net` with zero external CLI shelling (`ps`, `ss`, `top`).
 
 ## Features
 

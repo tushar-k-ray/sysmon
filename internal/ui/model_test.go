@@ -2,10 +2,11 @@ package ui
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/tushar-k-ray/sysmon/internal/proc"
 )
 
@@ -21,9 +22,9 @@ func newProcessTestModel() Model {
 	return updated.(Model)
 }
 
-func updateProcessTestModel(model Model, keys ...tea.KeyMsg) Model {
-	for _, key := range keys {
-		updated, _ := model.Update(key)
+func updateProcessTestModel(model Model, messages ...tea.Msg) Model {
+	for _, msg := range messages {
+		updated, _ := model.Update(msg)
 		model = updated.(Model)
 	}
 	return model
@@ -62,7 +63,7 @@ func TestProcessSorting(t *testing.T) {
 			model := newProcessTestModel()
 			snapshot := slices.Clone(model.processes)
 			for _, key := range tt.keys {
-				model = updateProcessTestModel(model, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{key}})
+				model = updateProcessTestModel(model, tea.KeyPressMsg{Code: key, Text: string(key)})
 			}
 			assertProcessOrder(t, model, tt.want)
 			if !slices.Equal(model.processes, snapshot) {
@@ -88,17 +89,61 @@ func TestProcessFiltering(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			model := updateProcessTestModel(newProcessTestModel(),
-				tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}},
-				tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}},
-				tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tt.query)},
+				tea.KeyPressMsg{Code: 'p', Text: "p"},
+				tea.KeyPressMsg{Code: '/', Text: "/"},
 			)
+			for _, key := range tt.query {
+				model = updateProcessTestModel(model, tea.KeyPressMsg{Code: key, Text: string(key)})
+			}
 			assertProcessOrder(t, model, tt.want)
 
-			model = updateProcessTestModel(model, tea.KeyMsg{Type: tea.KeyEnter})
+			model = updateProcessTestModel(model, tea.KeyPressMsg{Code: tea.KeyEnter})
 			assertProcessOrder(t, model, tt.want)
 
-			model = updateProcessTestModel(model, tea.KeyMsg{Type: tea.KeyEsc})
+			model = updateProcessTestModel(model, tea.KeyPressMsg{Code: tea.KeyEscape})
 			assertProcessOrder(t, model, []int{31, 52, 104, 200})
 		})
+	}
+}
+
+func TestTerminalControls(t *testing.T) {
+	model := updateProcessTestModel(newProcessTestModel(), tea.WindowSizeMsg{Width: 100, Height: 30})
+	view := model.View()
+	if !view.AltScreen || view.MouseMode != tea.MouseModeCellMotion || !strings.Contains(view.Content, "Processes") {
+		t.Fatal("expected the process view to request the alternate screen and mouse events")
+	}
+
+	model = updateProcessTestModel(model, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if !model.paused {
+		t.Fatal("Space did not pause updates")
+	}
+	model = updateProcessTestModel(model, tea.KeyReleaseMsg{Code: tea.KeySpace})
+	if !model.paused {
+		t.Fatal("releasing Space changed the pause state")
+	}
+	model = updateProcessTestModel(model, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if model.paused {
+		t.Fatal("Space did not resume updates")
+	}
+
+	model = updateProcessTestModel(model, tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	if model.cursor != 3 {
+		t.Fatalf("cursor after scrolling down = %d, want 3", model.cursor)
+	}
+	model = updateProcessTestModel(model, tea.MouseClickMsg{X: 25, Y: 10, Button: tea.MouseLeft})
+	if model.activeTab != tabSockets || model.cursor != 0 {
+		t.Fatal("clicking the Sockets tab did not switch tabs and reset the cursor")
+	}
+}
+
+func TestProcessFilterPaste(t *testing.T) {
+	model := updateProcessTestModel(newProcessTestModel(),
+		tea.KeyPressMsg{Code: '/', Text: "/"},
+		tea.MouseWheelMsg{Button: tea.MouseWheelDown},
+		tea.PasteMsg{Content: "WoRk"},
+	)
+	assertProcessOrder(t, model, []int{200, 104})
+	if model.cursor != 0 {
+		t.Fatalf("cursor after pasting = %d, want 0", model.cursor)
 	}
 }
