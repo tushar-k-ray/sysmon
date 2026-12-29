@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
 	"strconv"
@@ -437,29 +438,23 @@ func (m Model) filteredProcesses() []proc.ProcessInfo {
 	}
 
 	sort.Slice(out, func(i, j int) bool {
-		var less bool
+		a, b := out[i], out[j]
+		var order int
 		switch m.sortKey {
 		case SortCPU:
-			if out[i].CPUPct == out[j].CPUPct {
-				less = out[i].PID < out[j].PID
-			} else {
-				less = out[i].CPUPct < out[j].CPUPct
-			}
+			order = cmp.Compare(a.CPUPct, b.CPUPct)
 		case SortMem:
-			if out[i].RSSKB == out[j].RSSKB {
-				less = out[i].PID < out[j].PID
-			} else {
-				less = out[i].RSSKB < out[j].RSSKB
-			}
-		case SortPID:
-			less = out[i].PID < out[j].PID
+			order = cmp.Compare(a.RSSKB, b.RSSKB)
 		case SortName:
-			less = strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+			order = cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		}
+		if order == 0 {
+			order = cmp.Compare(a.PID, b.PID)
 		}
 		if m.sortDesc {
-			return !less
+			return order > 0
 		}
-		return less
+		return order < 0
 	})
 
 	return out
