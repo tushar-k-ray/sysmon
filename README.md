@@ -2,6 +2,14 @@
 
 A modern, `btop`-inspired Linux system, process, and socket monitor written in **Go** using **Bubble Tea v2**, **Bubbles v2**, and **Lip Gloss v2**. Reads directly from `/proc` and `/proc/net` with zero external CLI shelling (`ps`, `ss`, `top`).
 
+## Preview
+
+### Processes View
+![sysmon processes view](docs/preview.png)
+
+### Sockets View (IPv4 / IPv6)
+![sysmon sockets view](docs/sockets.png)
+
 ## Features
 
 - **System & CPU Telemetry (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`)**:

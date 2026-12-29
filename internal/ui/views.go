@@ -61,7 +61,9 @@ func (m Model) renderHeader(w int) string {
 	}
 	right := strings.Join(rightParts, "  ")
 
-	gap := w - lipgloss.Width(left) - lipgloss.Width(right) - 4
+	// cardStyle.Width(w-2) includes 2 border cols + 2 padding cols in Lip Gloss v2,
+	// leaving w-6 columns for inner content.
+	gap := w - lipgloss.Width(left) - lipgloss.Width(right) - 6
 	if gap < 1 {
 		gap = 1
 	}
@@ -211,7 +213,8 @@ func (m Model) renderTabBar(w int) string {
 }
 
 func (m Model) renderTableCard(w int) string {
-	innerW := w - 4
+	// cardStyle.Width(w-2) includes 2 border cols + 2 padding cols in Lip Gloss v2.
+	innerW := w - 6
 	if innerW < 40 {
 		innerW = 40
 	}
@@ -272,11 +275,13 @@ func (m Model) renderProcessRows(w, visRows int) []string {
 
 func (m Model) renderSocketRows(w, visRows int) []string {
 	rows := m.filteredSockets()
-	addrW := (w - 42) / 2
+	addrW := (w - 44) / 2
 	if addrW < 15 {
 		addrW = 15
 	}
-	procW := w - 28 - addrW*2
+	// Fixed widths: PROTO(5) + STATE(12) + PID(7) + 5 spaces between 6 columns = 29,
+	// leave 1 column margin so rows never wrap inside Lip Gloss.
+	procW := w - 30 - addrW*2
 	if procW < 10 {
 		procW = 10
 	}

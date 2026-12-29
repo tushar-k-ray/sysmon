@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/tushar-k-ray/sysmon/internal/proc"
 )
 
@@ -145,5 +146,41 @@ func TestProcessFilterPaste(t *testing.T) {
 	assertProcessOrder(t, model, []int{200, 104})
 	if model.cursor != 0 {
 		t.Fatalf("cursor after pasting = %d, want 0", model.cursor)
+	}
+}
+
+func TestSocketRowsDoNotWrap(t *testing.T) {
+	model := NewModel(time.Second)
+	model.activeTab = tabSockets
+	model.sockets = []proc.SocketInfo{
+		{
+			Proto:      "tcp6",
+			LocalAddr:  "2409:40e6:43e:5b8e:60c0:a2c4:1b4f:72bc",
+			LocalPort:  443,
+			RemoteAddr: "2001:4860:4842:400::",
+			RemotePort: 443,
+			State:      "ESTABLISHED",
+			PID:        41490,
+			Process:    "language_server_linux_x64",
+		},
+	}
+	for _, w := range []int{80, 100, 114, 128} {
+		model.width = w
+		model.height = 30
+		headerLines := strings.Split(model.renderHeader(w), "\n")
+		if len(headerLines) != 3 {
+			t.Fatalf("width=%d header wrapped: got %d lines, want 3", w, len(headerLines))
+		}
+		lines := model.renderSocketRows(w-6, 10)
+		for i, line := range lines {
+			if got := lipgloss.Width(line); got > w-6 {
+				t.Fatalf("width=%d line %d exceeds inner width: got %d > %d", w, i, got, w-6)
+			}
+		}
+		// Border(2) + header(1) + underline(1) + 1 socket row(1) = 5 lines total.
+		cardLines := strings.Split(model.renderTableCard(w), "\n")
+		if len(cardLines) != 5 {
+			t.Fatalf("width=%d socket table card wrapped: got %d lines, want 5:\n%s", w, len(cardLines), strings.Join(cardLines, "\n"))
+		}
 	}
 }
