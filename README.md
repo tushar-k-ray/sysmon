@@ -10,6 +10,10 @@ A modern, `btop`-inspired Linux system, process, and socket monitor written in *
 ### Sockets View (IPv4 / IPv6)
 ![sysmon sockets view](docs/sockets.png)
 
+## Architecture
+
+![sysmon architecture diagram](docs/architecture.png)
+
 ## Features
 
 - **System & CPU Telemetry (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`)**:
